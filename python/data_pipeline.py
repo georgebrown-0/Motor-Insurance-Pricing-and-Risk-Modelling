@@ -12,7 +12,7 @@ query_sev = sql_path_sev.read_text(encoding="utf-8")
 
 
 def load_frequency(connection):
-    return pd.read_sql_query(query_freq, connection)
+    return pd.read_sql_query(query_freq, connection, index_col="IDpol")
 
 
 def load_severity(connection):
@@ -34,4 +34,4 @@ if __name__ == "__main__":
         severity = load_severity(connection)
 
 claim_counts = severity['IDpol'].value_counts()
-frequency['PaidClaimNb'] = frequency['IDpol'].map(claim_counts).fillna(0).astype(int)
+frequency['PaidClaimNb'] = frequency.index.to_series().map(claim_counts).fillna(0).astype(int)

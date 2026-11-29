@@ -8,7 +8,7 @@ The development partition contains 542,410 policies, 286,707.86 policy-years of 
 
 Median exposure is 0.49 years, with the middle 50% of policies between 0.18 and 0.99 years. The histogram shows a concentration near one year. Recorded exposure ranges from approximately 0.00273 to 2.01 years.
 
-<img src="figures/exposure_histogram.png" alt="Histogram of policy exposure in years" width="600">
+<img src="figures/exposure_histogram.png" alt="Histogram of policy exposure in years" width="500">
 
 | Exposure group | Policies | Policy-years | Positive payouts | Positive payouts per 100 policy-years |
 |---|---:|---:|---:|---:|
@@ -26,8 +26,34 @@ The development partition contains 21,141 matched positive claim records, reconc
 
 The histogram shows claim amounts below €5,000, which account for **95.29%** of development claims. Within this range, amounts are concentrated around €1,000–1,300. The €5,000 cutoff applies to the figure only.
 
-<img src="figures/payout_log_histogram.png" alt="Histogram of positive claim amounts below 5,000 on a linear scale" width="600">
+<img src="figures/payout_log_histogram.png" alt="Histogram of claim amounts below 5,000" width="500">
 
 Claims at or above the 99th percentile account for **38.44% of total recorded claim cost**. Excluding those claims for a sensitivity check reduces mean severity from €2,285.63 to €1,421.37, a decrease of **37.81%**. This shows that a small fraction of claims has a substantial influence on the estimated cost per claim.
 
 Retain the full set of positive claims for the severity benchmark. Use the full development mean of €2,285.63 per positive claim as the constant benchmark. A Gamma GLM is a reasonable candidate for positive, right-skewed amounts.
+
+## Risk Characteristics
+
+The comparisons use the development partition. Frequency is the number of positive payouts divided by total policy-years, including exposure from policies with no recorded payout. Severity is the mean recorded amount per positive claim. These comparisons are unadjusted for other policy characteristics.
+
+### Driver age
+
+<img src="figures/drivage_group_frequency.png" alt="Positive-payout frequency by driver age band" width="500">
+
+Positive-payout frequency falls sharply across the youngest age bands, from 24.49 per 100 policy-years at ages 18–20 to 13.10 at ages 21–25 and 8.29 at ages 26–30. The rates vary within a narrower range after age 30. This pattern motivates testing a nonlinear driver-age effect in the frequency model.
+
+<img src="figures/drivage_group_severity.png" alt="Mean positive claim severity by driver age band" width="500">
+
+Mean severity for drivers aged 18–20 was €13,058 per positive claim, compared with €2,239 for drivers aged 21–25. In the youngest band, the largest 1% of claims accounted for 86% of total recorded claim cost. The two largest claims were €4,075,400.56 and €1,403,057.40, while the third largest was €56,219.60.
+
+This concentration shows why the youngest band’s mean is sensitive to a handful of extreme claims.
+
+### Area
+
+<img src="figures/area_group_frequency.png" alt="Positive-payout frequency by area" width="500">
+
+Positive-payout frequency rises from 5.43 per 100 policy-years in Area A to 9.51 in Area E, then dips slightly to 9.36 in Area F. This pattern supports testing `Area` as a categorical frequency predictor and checking whether the differences persist after accounting for other characteristics.
+
+<img src="figures/area_group_severity.png" alt="Mean positive claim severity by area" width="500">
+
+Mean severity ranges from about €2,074 to €2,236 per positive claim in Areas A, C, D and E. Area B is higher at €3,638, while Area F is lower at €1,520. The top 1% of claims in area B account for around 62% of its total severity.
