@@ -1,6 +1,6 @@
 # Project data and scratch notebooks
 /data/raw/*.csv
-/scratch_notebooks/
+/notebooks/scratch_notebooks/
 
 # Python
 __pycache__/
