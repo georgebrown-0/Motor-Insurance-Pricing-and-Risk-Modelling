@@ -28,7 +28,7 @@ The histogram shows claim amounts below €5,000, which account for **95.29%** o
 
 <img src="figures/payout_log_histogram.png" alt="Histogram of claim amounts below 5,000" width="500">
 
-Claims at or above the 99th percentile account for **38.44% of total recorded claim cost**. Excluding those claims for a sensitivity check reduces mean severity from €2,285.63 to €1,421.37, a decrease of **37.81%**. This shows that a small fraction of claims has a substantial influence on the estimated cost per claim.
+Claims at or above the 99th percentile account for **38.44% of total recorded claim cost**. Excluding those claims for a sensitivity check reduces mean severity from €2,285.63 to €1,421.37, a decrease of 37.81%. This shows that a small fraction of claims has a substantial influence on the estimated cost per claim.
 
 Retain the full set of positive claims for the severity benchmark. Use the full development mean of €2,285.63 per positive claim as the constant benchmark. A Gamma GLM is a reasonable candidate for positive, right-skewed amounts.
 
@@ -57,3 +57,28 @@ Positive-payout frequency rises from 5.43 per 100 policy-years in Area A to 9.51
 <img src="figures/area_group_severity.png" alt="Mean positive claim severity by area" width="500">
 
 Mean severity ranges from about €2,074 to €2,236 per positive claim in Areas A, C, D and E. Area B is higher at €3,638, while Area F is lower at €1,520. The top 1% of claims in area B account for around 62% of its total severity.
+
+## Benchmark predictions
+
+The benchmarks were fitted on the development partition and scored on the test partition. Frequency errors compare predicted and observed positive-payout counts per policy over its recorded exposure. Severity errors compare predicted and observed amounts per positive claim.
+
+### Constant benchmarks
+
+The frequency benchmark uses total development payouts divided by total development exposure. Each policy's predicted count is this annual rate multiplied by its exposure. The severity benchmark predicts the development mean claim amount for every positive claim.
+
+| Outcome | Fitted benchmark | Test MAE | Test MSE |
+|---|---:|---:|---:|
+| Positive-payout frequency | 7.374 payouts per 100 policy-years | 0.074356 payouts | 0.042527 payouts² |
+| Positive claim severity | €2,285.63 per positive claim | €2,225.84 | 391,767,622.21 €² |
+
+The two constant benchmarks give a combined expected recorded claim cost of €168.54 per policy-year. This agrees with dividing the total development claim cost by total development exposure.
+
+### Age-band frequency benchmark
+
+A separate annual payout rate was estimated for each driver age band using development policies. Each test policy was assigned the rate for its age band, then that rate was multiplied by its exposure.
+
+| Outcome | Test MAE | Test MSE |
+|---|---:|---:|
+| Positive-payout frequency by driver age band | 0.074224 payouts | 0.042480 payouts² |
+
+The age-band benchmark gave slightly lower MAE and MSE than the constant frequency benchmark on the same test policies. The improvement was small.
