@@ -1,0 +1,63 @@
+%run ../python/data_pipeline.py
+from python.policy_partition import data_partition
+train_frequency, _, train_severity, _ = data_partition(
+    frequency, severity
+)
+
+ids = train_frequency.index.to_series()
+fit_ids = ids.sample(frac=0.8, random_state=28).to_numpy()
+validate_ids = ids[~ids.isin(fit_ids)].to_numpy()
+
+fit_frequency = train_frequency[train_frequency.index.isin(fit_ids)]
+validate_frequency = train_frequency[train_frequency.index.isin(validate_ids)]
+
+import numpy as np
+import pandas as pd
+import statsmodels.api as sm
+
+claim_count = fit_frequency["PaidClaimNb"]
+exposure = fit_frequency["Exposure"]
+intercept = pd.DataFrame({"const": 1.0}, index=claim_count.index)
+
+driv_age_edges = [17, *range(20, 101, 5)]
+driv_age_band = pd.cut(fit_frequency["DrivAge"], bins=driv_age_edges, right=True)
+driv_age_indicators = pd.get_dummies(driv_age_band, dtype=float)
+driv_age_reference = pd.Interval(17, 20, closed="right")
+
+driv_age_indicators = driv_age_indicators.drop(columns=driv_age_reference)
+driv_age_indicators.columns = [f"driv_age_{band}" for band in driv_age_indicators.columns]
+
+area_indicators = pd.get_dummies(fit_frequency["Area"], dtype=float, drop_first=True, prefix="area_")
+vehpower_indicators = pd.get_dummies(fit_frequency["VehPower"], dtype=float, drop_first=True, prefix="vehpower_")
+vehbrand_indicators = pd.get_dummies(fit_frequency["VehBrand"], dtype=float, drop_first=True, prefix="vehbrand_")
+vehgas_indicators = pd.get_dummies(fit_frequency["VehGas"], dtype=float, drop_first=True, prefix="vehgas_")
+region_indicators = pd.get_dummies(fit_frequency["Region"], dtype=float, drop_first=True, prefix="region_")
+
+vehage = fit_frequency["VehAge"].clip(upper = 40) / 40
+vehage_squared = (vehage ** 2).rename("vehage_squared")
+vehage_cubed = (vehage ** 3).rename("vehage_cubed")
+log_density = np.log(fit_frequency["Density"]).rename("log_density")
+bonusmalus = fit_frequency["BonusMalus"]
+
+exog = pd.concat([
+    intercept,
+    driv_age_indicators,
+    area_indicators,
+    vehpower_indicators,
+    vehage,
+    vehage_squared,
+    vehage_cubed,
+    vehbrand_indicators,
+    vehgas_indicators,
+    region_indicators,
+    log_density,
+    bonusmalus,
+], axis=1)
+
+model = sm.GLM(
+    endog=claim_count,
+    exog=exog,
+    family=sm.families.Poisson(link=sm.families.links.Log()),
+    offset=np.log(exposure),
+)
+full_result = model.fit()
