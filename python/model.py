@@ -38,7 +38,17 @@ vehage_squared = (vehage ** 2).rename("vehage_squared")
 vehage_cubed = (vehage ** 3).rename("vehage_cubed")
 log_density = np.log(fit_frequency["Density"]).rename("log_density")
 bonusmalus = fit_frequency["BonusMalus"]
+bonusmalus_capped = bonusmalus.clip(upper=150).rename("bonusmalus_capped")
+bm = (bonusmalus_capped - 50) / 100
 
+bonusmalus_spline = pd.DataFrame({
+    "bonusmalus_linear": bm,
+    "bonusmalus_squared": bm**2,
+    "bonusmalus_cubed": bm**3,
+    "bonusmalus_cubic_above_60": (bm - 0.10).clip(lower=0)**3,
+    "bonusmalus_cubic_above_100": (bm - 0.50).clip(lower=0)**3,
+})
+bonusmalus_at_100 = bonusmalus.eq(100).astype(float).rename("bonusmalus_at_100")
 exog = pd.concat([
     intercept,
     driv_age_indicators,
@@ -51,7 +61,8 @@ exog = pd.concat([
     vehgas_indicators,
     region_indicators,
     log_density,
-    bonusmalus,
+    bonusmalus_spline,
+    bonusmalus_at_100
 ], axis=1)
 
 model = sm.GLM(
