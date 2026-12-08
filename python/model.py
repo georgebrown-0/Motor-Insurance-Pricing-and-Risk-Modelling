@@ -3,6 +3,11 @@ from python.policy_partition import data_partition
 train_frequency, _, train_severity, _ = data_partition(
     frequency, severity
 )
+import numpy as np
+import pandas as pd
+import statsmodels.api as sm
+import matplotlib.pyplot as plt
+from patsy import build_design_matrices, dmatrix
 
 ids = train_frequency.index.to_series()
 fit_ids = ids.sample(frac=0.8, random_state=28).to_numpy()
@@ -11,31 +16,38 @@ validate_ids = ids[~ids.isin(fit_ids)].to_numpy()
 fit_frequency = train_frequency[train_frequency.index.isin(fit_ids)]
 validate_frequency = train_frequency[train_frequency.index.isin(validate_ids)]
 
-import numpy as np
-import pandas as pd
-import statsmodels.api as sm
-
 claim_count = fit_frequency["PaidClaimNb"]
 exposure = fit_frequency["Exposure"]
 intercept = pd.DataFrame({"const": 1.0}, index=claim_count.index)
 
-driv_age_edges = [17, *range(20, 101, 5)]
+driv_age_edges = [17, 18, 19, 20, *range(21, 81, 5), 79, 100]
 driv_age_band = pd.cut(fit_frequency["DrivAge"], bins=driv_age_edges, right=True)
 driv_age_indicators = pd.get_dummies(driv_age_band, dtype=float)
-driv_age_reference = pd.Interval(17, 20, closed="right")
+driv_age_reference = pd.Interval(41, 46, closed="right")
 
 driv_age_indicators = driv_age_indicators.drop(columns=driv_age_reference)
 driv_age_indicators.columns = [f"driv_age_{band}" for band in driv_age_indicators.columns]
 
 area_indicators = pd.get_dummies(fit_frequency["Area"], dtype=float, drop_first=True, prefix="area_")
-vehpower_indicators = pd.get_dummies(fit_frequency["VehPower"], dtype=float, drop_first=True, prefix="vehpower_")
+vehpower_indicators = pd.get_dummies(fit_frequency["VehPower"].clip(upper=12), dtype=float, drop_first=True, prefix="vehpower_")
 vehbrand_indicators = pd.get_dummies(fit_frequency["VehBrand"], dtype=float, drop_first=True, prefix="vehbrand_")
 vehgas_indicators = pd.get_dummies(fit_frequency["VehGas"], dtype=float, drop_first=True, prefix="vehgas_")
 region_indicators = pd.get_dummies(fit_frequency["Region"], dtype=float, drop_first=True, prefix="region_")
 
-vehage = fit_frequency["VehAge"].clip(upper = 40) / 40
-vehage_squared = (vehage ** 2).rename("vehage_squared")
-vehage_cubed = (vehage ** 3).rename("vehage_cubed")
+vehage_raw = fit_frequency["VehAge"]
+vehage = vehage_raw.clip(upper=20) / 20
+
+vehage_spline = pd.DataFrame({
+    "vehage_linear": vehage,
+    "vehage_squared": vehage**2,
+    "vehage_cubed": vehage**3,
+    "vehage_cubic_above_3": (vehage - 3 / 20).clip(lower=0)**3,
+    "vehage_cubic_above_10": (vehage - 10 / 20).clip(lower=0)**3,
+})
+
+vehage_at_0 = vehage_raw.eq(0).astype(float).rename("vehage_at_0")
+vehage_at_1 = vehage_raw.eq(1).astype(float).rename("vehage_at_1")
+
 log_density = np.log(fit_frequency["Density"]).rename("log_density")
 bonusmalus = fit_frequency["BonusMalus"]
 bonusmalus_capped = bonusmalus.clip(upper=150).rename("bonusmalus_capped")
@@ -54,9 +66,9 @@ exog = pd.concat([
     driv_age_indicators,
     area_indicators,
     vehpower_indicators,
-    vehage,
-    vehage_squared,
-    vehage_cubed,
+    vehage_spline,
+    vehage_at_0,
+    vehage_at_1,
     vehbrand_indicators,
     vehgas_indicators,
     region_indicators,
